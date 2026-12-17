@@ -189,8 +189,7 @@ html, body {
 .about-block--intro {
   max-width: 300px;
   margin: 0 auto;
-  text-align: left;
-  transform: translateX(26px);   /* nudge the thin column a touch right of centre */
+  text-align: center;            /* centred intro copy, centred on the page */
 }
 
 /* Contact section: centred label + content (blurb and email). */
@@ -298,11 +297,11 @@ html, body {
 .gear-col--r10 { transform: translateY(-22px); }
 .gear-col--r10 .gear-photo {
   width: 64%;
-  transform: translateY(35px) scale(0.85);   /* camera: down 35px, 15% smaller */
+  transform: translateY(30px) scale(0.85);   /* camera: down 30px, 15% smaller */
 }
 .gear-col--r10 .gear-device {
   margin-bottom: 26px;
-  transform: translateY(50px);                /* R10 caption: down 50px */
+  transform: translateY(45px);                /* R10 caption: down 45px */
 }
 .gear-col--sigma .gear-device { transform: translateY(-15px); }  /* Sigma caption: up 15px */
 .gear-col--sigma .gear-photo  { transform: scale(1.05); }        /* Sigma still: 5% larger */
@@ -693,8 +692,6 @@ html, body {
   .gear-col--sigma .gear-device,
   .gear-col--r10 .gear-photo,
   .gear-col--sigma .gear-photo { transform: none; }
-  /* Keep the intro column centred (no right nudge) on narrow screens. */
-  .about-block--intro { transform: none; }
 
   /* Hero divider: pull in slightly so it's just a touch longer than the hero
      photo (not edge-to-edge), and sit a bit closer to the grid below. */
