@@ -14,6 +14,34 @@
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   window.addEventListener("load", () => window.scrollTo(0, 0));
 
+  // ---------- Dev vs production environment ----------
+  // The same files ship to both branches; the live difference between the dev
+  // preview (dev.bendentremont.com / local) and production (bendentremont.com)
+  // is decided here, by hostname — so promoting dev -> main stays a clean merge
+  // with nothing to hand-edit. On the dev/staging host we tag the version marker
+  // with " dev"; on production we strip the Videos tab out entirely (nav button
+  // + its view), leaving the top-right nav as just Photos · About.
+  const IS_DEV = (() => {
+    const h = location.hostname;
+    return location.protocol === "file:" ||
+           h === "" || h === "localhost" || h === "127.0.0.1" ||
+           /(^|\.)dev\.bendentremont\.com$/i.test(h) ||
+           /\.pages\.dev$/i.test(h);            // Cloudflare preview deploys
+  })();
+
+  (() => {
+    const ver = document.querySelector(".footer-version");
+    if (IS_DEV) {
+      if (ver && !/\bdev\b/i.test(ver.textContent)) {
+        ver.textContent = ver.textContent.trim() + " dev";   // e.g. "v1.3.6 dev"
+      }
+    } else {
+      document.querySelectorAll('.nav-link[data-view="videos"]').forEach(el => el.remove());
+      const videosView = document.getElementById("view-videos");
+      if (videosView) videosView.remove();
+    }
+  })();
+
   // ---------- View switching (pics / about) ----------
   // The sidebar buttons each carry a data-view attribute; clicking one
   // toggles which <section class="view"> is visible. The site always opens on

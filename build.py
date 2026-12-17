@@ -25,7 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 try:
-    from PIL import Image, ExifTags, ImageOps, ImageDraw, ImageFont, ImageChops
+    from PIL import Image, ExifTags, ImageOps, ImageDraw, ImageFont, ImageChops, ImageFilter
 except ImportError:
     sys.stderr.write(
         "Pillow is required. Install with:\n    pip install Pillow\n"
@@ -258,16 +258,54 @@ def _trim_white_border(img: Image.Image, thresh: int = 12,
                      min(W, bbox[2] + mx), min(H, bbox[3] + my)))
 
 
+def _remove_white_bg(img: Image.Image, flood_thresh: int = 120,
+                     erode: int = 1, feather: float = 0.8) -> Image.Image:
+    """Knock the seamless white studio background out of a product shot, leaving
+    the subject on transparency.
+
+    Why: a viewer whose browser/app forces dark mode (e.g. Safari's auto dark
+    mode) turns the page dark but leaves images alone — a white-backed product
+    would then sit on a visible white rectangle. On transparency it reads
+    correctly on any background; on the normal white site it looks identical.
+
+    Flood-fills from the four corners, so only background *connected to the
+    edges* is removed — white detail inside the subject (logos, the hot-shoe,
+    printed lens markings) is left untouched. The subject edge is pulled in a
+    hair and feathered so no light halo survives on a dark background."""
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+    flood = rgb.copy()
+    SENTINEL = (255, 0, 255)            # magenta: never present in these shots
+    for seed in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        ImageDraw.floodfill(flood, seed, SENTINEL, thresh=flood_thresh)
+    # Background = exactly the pixels the flood recoloured to SENTINEL.
+    diff  = ImageChops.difference(
+        flood, Image.new("RGB", rgb.size, SENTINEL)).convert("L")
+    alpha = diff.point(lambda p: 0 if p == 0 else 255)
+    for _ in range(max(0, erode)):
+        alpha = alpha.filter(ImageFilter.MinFilter(3))   # erode subject edge 1px
+    if feather:
+        alpha = alpha.filter(ImageFilter.GaussianBlur(feather))
+    out = rgb.convert("RGBA")
+    out.putalpha(alpha)
+    return out
+
+
 def _save_image(img: Image.Image, path: Path, quality: int,
                 exif_bytes: bytes | None = None) -> None:
     # Writes WebP or JPEG based on the file extension. WebP uses method=6 (the
     # slowest/best compression) — this is a build step, so encode time is free.
-    if img.mode in ("RGBA", "P"):
-        img = img.convert("RGB")
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix.lower() == ".webp":
+        # WebP carries an alpha channel, so transparent products (the gear
+        # stills) stay transparent. Ordinary photos arrive as RGB and stay RGB.
+        if img.mode not in ("RGB", "RGBA"):
+            img = img.convert("RGBA" if img.mode in ("P", "LA") else "RGB")
         kwargs = dict(quality=quality, method=6)
     else:
+        # JPEG has no alpha — flatten.
+        if img.mode in ("RGBA", "P", "LA"):
+            img = img.convert("RGB")
         kwargs = dict(quality=quality, optimize=True, progressive=True)
     if exif_bytes:
         kwargs["exif"] = exif_bytes
@@ -841,6 +879,7 @@ def main() -> int:
                 gi = ImageOps.exif_transpose(Image.open(g))
                 gi = _trim_white_border(gi)        # tight crop so stills scale cleanly
                 gi = _resize_long_edge(gi, GEAR_LONG_EDGE)
+                gi = _remove_white_bg(gi)          # drop the white bg -> transparent
                 _save_image(gi, gear_out / f"{g.stem}.{IMAGE_EXT}", GEAR_QUALITY)
                 print(f"  [gear] {g.stem}.{IMAGE_EXT}")
             except Exception as e:
