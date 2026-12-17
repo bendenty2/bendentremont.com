@@ -298,11 +298,11 @@ html, body {
 .gear-col--r10 { transform: translateY(-22px); }
 .gear-col--r10 .gear-photo {
   width: 64%;
-  transform: translateY(15px) scale(0.85);   /* camera: down 15px, 15% smaller */
+  transform: translateY(35px) scale(0.85);   /* camera: down 35px, 15% smaller */
 }
 .gear-col--r10 .gear-device {
   margin-bottom: 26px;
-  transform: translateY(30px);                /* R10 caption: down 30px */
+  transform: translateY(50px);                /* R10 caption: down 50px */
 }
 .gear-col--sigma .gear-device { transform: translateY(-15px); }  /* Sigma caption: up 15px */
 .gear-col--sigma .gear-photo  { transform: scale(1.05); }        /* Sigma still: 5% larger */
